@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Math Keys – Student Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #f4f3ff;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+    color: #1a1a2e;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #1a1a2e;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    font-size: 14px;
+    color: #666;
+    margin-top: 4px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.25rem;
+    background: #e8e6ff;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid #d0ccff;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px 6px;
+    border: none;
+    background: transparent;
+    border-radius: 9px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #6b5ee8;
+    transition: all 0.18s;
+  }
+  .tab-btn.active {
+    background: #fff;
+    color: #5f4af6;
+    border: 1px solid #c5beff;
+    box-shadow: 0 1px 4px rgba(95,74,246,0.1);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ─── BASIC CALCULATOR ─── */
+  .calc-wrap {
+    background: #fff;
+    border-radius: 20px;
+    border: 1px solid #e0dcff;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(95,74,246,0.08);
+  }
+  .display-area {
+    background: #1a1a2e;
+    padding: 18px 20px 14px;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+  #expr {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: #888;
+    min-height: 18px;
+    word-break: break-all;
+    text-align: right;
+  }
+  #result {
+    font-family: 'Space Mono', monospace;
+    font-size: 36px;
+    font-weight: 700;
+    color: #fff;
+    word-break: break-all;
+    text-align: right;
+    line-height: 1.2;
+    transition: color 0.15s;
+  }
+  #result.error { color: #ff6b6b; font-size: 20px; }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: #e8e6ff;
+  }
+  .key {
+    border: none;
+    padding: 18px 0;
+    font-family: 'Nunito', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #fff;
+    color: #1a1a2e;
+    transition: background 0.1s, transform 0.08s;
+    user-select: none;
+  }
+  .key:hover { background: #f5f3ff; }
+  .key:active { transform: scale(0.93); }
+  .key.op { background: #f0eeff; color: #5f4af6; }
+  .key.op:hover { background: #e8e4ff; }
+  .key.func { background: #fff0f8; color: #e84393; font-size: 14px; font-weight: 800; }
+  .key.func:hover { background: #ffe4f4; }
+  .key.eq { background: #5f4af6; color: #fff; grid-row: span 2; font-size: 28px; }
+  .key.eq:hover { background: #4a38d4; }
+  .key.clear { background: #fff0f0; color: #e84393; font-size: 14px; font-weight: 800; }
+  .key.clear:hover { background: #ffe4e4; }
+  .key.zero { grid-column: span 2; }
+
+  .history-bar {
+    padding: 10px 16px;
+    background: #f8f7ff;
+    border-top: 1px solid #e8e6ff;
+    font-size: 12px;
+    color: #888;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .history-chip {
+    background: #fff;
+    border: 1px solid #e0dcff;
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    color: #666;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ─── FORMULA HELPER ─── */
+  .formula-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  .formula-card {
+    background: #fff;
+    border: 1px solid #e0dcff;
+    border-radius: 14px;
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    box-shadow: 0 1px 4px rgba(95,74,246,0.05);
+  }
+  .formula-card:hover { border-color: #5f4af6; background: #f7f6ff; }
+  .formula-card.sel { border: 2px solid #5f4af6; background: #f0eeff; }
+  .formula-cat {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #5f4af6;
+    margin-bottom: 4px;
+  }
+  .formula-name { font-size: 14px; font-weight: 700; color: #1a1a2e; margin-bottom: 2px; }
+  .formula-eq { font-size: 13px; font-family: 'Space Mono', monospace; color: #666; }
+
+  .solver-box {
+    background: #fff;
+    border: 1px solid #e0dcff;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(95,74,246,0.07);
+  }
+  .solver-title { font-size: 15px; font-weight: 800; color: #1a1a2e; margin-bottom: 12px; }
+  .var-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .var-label { font-size: 14px; font-weight: 700; color: #5f4af6; font-family: 'Space Mono', monospace; min-width: 24px; }
+  .var-desc { font-size: 13px; color: #666; flex: 1; }
+  .var-input {
+    width: 90px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #d0ccff;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    text-align: right;
+    background: #f8f7ff;
+    color: #1a1a2e;
+  }
+  .var-input:focus { outline: none; border-color: #5f4af6; }
+  .solve-btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #5f4af6;
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: background 0.15s;
+  }
+  .solve-btn:hover { background: #4a38d4; }
+  .answer-box {
+    margin-top: 12px;
+    background: #f0eeff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #3c2bb0;
+    display: none;
+    word-break: break-all;
+  }
+  .answer-box.show { display: block; }
+
+  /* ─── UNIT CONVERTER ─── */
+  .conv-section {
+    background: #fff;
+    border: 1px solid #e0dcff;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(95,74,246,0.07);
+  }
+  .conv-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .conv-row label { font-size: 13px; color: #666; min-width: 44px; }
+  .conv-row input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #d0ccff;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    background: #f8f7ff;
+    color: #1a1a2e;
+  }
+  .conv-row input:focus { outline: none; border-color: #5f4af6; }
+  .conv-row select {
+    padding: 8px 10px;
+    border: 1px solid #d0ccff;
+    border-radius: 8px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    background: #f8f7ff;
+    color: #1a1a2e;
+    min-width: 100px;
+  }
+  .conv-result {
+    margin-top: 8px;
+    background: #f0eeff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #3c2bb0;
+    min-height: 46px;
+  }
+  .conv-type-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .ctab {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid #d0ccff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #f0eeff;
+    color: #5f4af6;
+    font-family: 'Nunito', sans-serif;
+    transition: all 0.15s;
+  }
+  .ctab.active { background: #5f4af6; color: #fff; border-color: #5f4af6; }
+
+  @media (max-width: 480px) {
+    body { padding: 1rem 0.5rem; }
+    .key { padding: 15px 0; font-size: 16px; }
+    #result { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>🎒 Math Keys</h1>
+    <p>Your all-in-one maths companion for students</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('calc',this)">Calculator</button>
+    <button class="tab-btn" onclick="switchTab('formula',this)">Formulas</button>
+    <button class="tab-btn" onclick="switchTab('convert',this)">Units</button>
+  </div>
+
+  <!-- CALCULATOR TAB -->
+  <div class="panel active" id="tab-calc">
+    <div class="calc-wrap">
+      <div class="display-area">
+        <div id="expr"></div>
+        <div id="result">0</div>
+      </div>
+      <div class="keypad">
+        <button class="key clear" onclick="calcAction('clear')">AC</button>
+        <button class="key func" onclick="calcAction('sign')">+/−</button>
+        <button class="key func" onclick="calcAction('pct')">%</button>
+        <button class="key op" onclick="calcAction('op','÷')">÷</button>
+
+        <button class="key" onclick="calcAction('num','7')">7</button>
+        <button class="key" onclick="calcAction('num','8')">8</button>
+        <button class="key" onclick="calcAction('num','9')">9</button>
+        <button class="key op" onclick="calcAction('op','×')">×</button>
+
+        <button class="key" onclick="calcAction('num','4')">4</button>
+        <button class="key" onclick="calcAction('num','5')">5</button>
+        <button class="key" onclick="calcAction('num','6')">6</button>
+        <button class="key op" onclick="calcAction('op','−')">−</button>
+
+        <button class="key" onclick="calcAction('num','1')">1</button>
+        <button class="key" onclick="calcAction('num','2')">2</button>
+        <button class="key" onclick="calcAction('num','3')">3</button>
+        <button class="key op" onclick="calcAction('op','+')">+</button>
+
+        <button class="key zero" onclick="calcAction('num','0')">0</button>
+        <button class="key" onclick="calcAction('dot')">.</button>
+        <button class="key eq" onclick="calcAction('eq')">=</button>
+      </div>
+      <div class="history-bar" id="history-bar">
+        <span style="color:#aaa;font-size:11px;">History will appear here</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORMULA TAB -->
+  <div class="panel" id="tab-formula">
+    <div class="formula-grid" id="formula-grid"></div>
+    <div class="solver-box" id="solver-box" style="display:none">
+      <div class="solver-title" id="solver-title">Solve</div>
+      <div id="solver-inputs"></div>
+      <button class="solve-btn" onclick="solveFormula()">Calculate Answer</button>
+      <div class="answer-box" id="answer-box"></div>
+    </div>
+  </div>
+
+  <!-- UNITS TAB -->
+  <div class="panel" id="tab-convert">
+    <div class="conv-section">
+      <div class="conv-type-tabs" id="ctabs"></div>
+      <div class="conv-row">
+        <label>From</label>
+        <input type="number" id="conv-val" placeholder="0" oninput="doConvert()" />
+        <select id="conv-from" onchange="doConvert()"></select>
+      </div>
+      <div class="conv-row">
+        <label>To</label>
+        <select id="conv-to" onchange="doConvert()"></select>
+      </div>
+      <div class="conv-result" id="conv-result">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FORMULAS = [
+  { cat:"Geometry", name:"Area of Circle", eq:"A = πr²", vars:[{s:"r",d:"radius"}], fn:v=>+(Math.PI*v.r**2).toFixed(6) },
+  { cat:"Geometry", name:"Circumference", eq:"C = 2πr", vars:[{s:"r",d:"radius"}], fn:v=>+(2*Math.PI*v.r).toFixed(6) },
+  { cat:"Geometry", name:"Area of Rectangle", eq:"A = l × w", vars:[{s:"l",d:"length"},{s:"w",d:"width"}], fn:v=>v.l*v.w },
+  { cat:"Geometry", name:"Pythagoras", eq:"c = √(a²+b²)", vars:[{s:"a",d:"side a"},{s:"b",d:"side b"}], fn:v=>+(Math.sqrt(v.a**2+v.b**2)).toFixed(6) },
+  { cat:"Geometry", name:"Area of Triangle", eq:"A = ½bh", vars:[{s:"b",d:"base"},{s:"h",d:"height"}], fn:v=>0.5*v.b*v.h },
+  { cat:"Algebra", name:"Simple Interest", eq:"I = P×R×T/100", vars:[{s:"P",d:"principal"},{s:"R",d:"rate %"},{s:"T",d:"time (yrs)"}], fn:v=>v.P*v.R*v.T/100 },
+  { cat:"Algebra", name:"Quadratic Discriminant", eq:"D = b²−4ac", vars:[{s:"a",d:"a"},{s:"b",d:"b"},{s:"c",d:"c"}], fn:v=>v.b**2-4*v.a*v.c },
+  { cat:"Physics", name:"Speed", eq:"v = d / t", vars:[{s:"d",d:"distance"},{s:"t",d:"time"}], fn:v=>+(v.d/v.t).toFixed(6) },
+  { cat:"Physics", name:"Force (F=ma)", eq:"F = m × a", vars:[{s:"m",d:"mass (kg)"},{s:"a",d:"acceleration"}], fn:v=>v.m*v.a },
+  { cat:"Physics", name:"Kinetic Energy", eq:"KE = ½mv²", vars:[{s:"m",d:"mass (kg)"},{s:"v",d:"velocity"}], fn:v=>0.5*v.m*v.v**2 },
+];
+
+const UNITS = {
+  Length:{ units:["mm","cm","m","km","inch","ft","mile"], toBase:{"mm":0.001,"cm":0.01,"m":1,"km":1000,"inch":0.0254,"ft":0.3048,"mile":1609.344} },
+  Mass:{ units:["mg","g","kg","tonne","lb","oz"], toBase:{"mg":0.000001,"g":0.001,"kg":1,"tonne":1000,"lb":0.453592,"oz":0.0283495} },
+  Temperature:{ units:["°C","°F","K"], special:true },
+  Area:{ units:["cm²","m²","km²","inch²","ft²","acre","hectare"], toBase:{"cm²":0.0001,"m²":1,"km²":1e6,"inch²":0.00064516,"ft²":0.092903,"acre":4046.856,"hectare":10000} },
+  Speed:{ units:["m/s","km/h","mph","knots"], toBase:{"m/s":1,"km/h":0.277778,"mph":0.44704,"knots":0.514444} }
+};
+
+let calcState = { display:"0", expr:"", prevVal:null, op:null, waitingNext:false, history:[] };
+let selectedFormula = null;
+let currentConvType = "Length";
+
+function switchTab(t, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  btn.classList.add('active');
+}
+
+function updateDisplay() {
+  const el = document.getElementById('result');
+  el.textContent = calcState.display;
+  el.className = calcState.display === 'Error' ? 'error' : '';
+  document.getElementById('expr').textContent = calcState.expr;
+}
+
+function calcAction(type, val) {
+  let s = calcState;
+  if(type==='clear'){ s.display='0'; s.expr=''; s.prevVal=null; s.op=null; s.waitingNext=false; }
+  else if(type==='num'){
+    if(s.waitingNext){ s.display=val; s.waitingNext=false; }
+    else { s.display=(s.display==='0'||s.display==='Error')?val:s.display+val; }
+  }
+  else if(type==='dot'){
+    if(s.waitingNext){ s.display='0.'; s.waitingNext=false; return updateDisplay(); }
+    if(!s.display.includes('.')) s.display+='.';
+  }
+  else if(type==='op'){
+    if(s.op&&!s.waitingNext){ const r=compute(parseFloat(s.prevVal),parseFloat(s.display),s.op); s.display=fmt(r); s.prevVal=s.display; }
+    else { s.prevVal=s.display; }
+    s.expr=s.display+' '+val; s.op=val; s.waitingNext=true;
+  }
+  else if(type==='eq'){
+    if(s.op&&s.prevVal!==null&&!s.waitingNext){
+      const a=parseFloat(s.prevVal),b=parseFloat(s.display);
+      const res=compute(a,b,s.op);
+      s.expr=s.prevVal+' '+s.op+' '+s.display+' =';
+      addHistory(s.prevVal+s.op+s.display+'='+fmt(res));
+      s.display=fmt(res); s.prevVal=null; s.op=null; s.waitingNext=true;
+    }
+  }
+  else if(type==='sign'){ if(s.display!=='0') s.display=s.display.startsWith('-')?s.display.slice(1):'-'+s.display; }
+  else if(type==='pct'){ s.display=fmt(parseFloat(s.display)/100); }
+  updateDisplay();
+}
+
+function compute(a,b,op){
+  if(op==='÷') return b===0?'Error':a/b;
+  if(op==='×') return a*b;
+  if(op==='−') return a-b;
+  if(op==='+') return a+b;
+  return b;
+}
+
+function fmt(n){
+  if(n==='Error') return 'Error';
+  if(isNaN(n)||!isFinite(n)) return 'Error';
+  return parseFloat(n.toFixed(10)).toString();
+}
+
+function addHistory(entry){
+  calcState.history.unshift(entry);
+  if(calcState.history.length>5) calcState.history.pop();
+  const bar=document.getElementById('history-bar');
+  bar.innerHTML=calcState.history.map(h=>`<span class="history-chip">${h}</span>`).join('');
+}
+
+function buildFormulaGrid(){
+  document.getElementById('formula-grid').innerHTML=FORMULAS.map((f,i)=>`
+    <div class="formula-card" id="fc${i}" onclick="selectFormula(${i})">
+      <div class="formula-cat">${f.cat}</div>
+      <div class="formula-name">${f.name}</div>
+      <div class="formula-eq">${f.eq}</div>
+    </div>`).join('');
+}
+
+function selectFormula(i){
+  document.querySelectorAll('.formula-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('fc'+i).classList.add('sel');
+  selectedFormula=i;
+  const f=FORMULAS[i];
+  document.getElementById('solver-box').style.display='block';
+  document.getElementById('solver-title').textContent=f.name+': '+f.eq;
+  document.getElementById('solver-inputs').innerHTML=f.vars.map(v=>`
+    <div class="var-row">
+      <span class="var-label">${v.s}</span>
+      <span class="var-desc">${v.d}</span>
+      <input class="var-input" type="number" id="sv-${v.s}" placeholder="?" step="any"/>
+    </div>`).join('');
+  document.getElementById('answer-box').classList.remove('show');
+}
+
+function solveFormula(){
+  const f=FORMULAS[selectedFormula];
+  const vals={};
+  let ok=true;
+  for(const v of f.vars){ const n=parseFloat(document.getElementById('sv-'+v.s).value); if(isNaN(n)){ok=false;break;} vals[v.s]=n; }
+  const box=document.getElementById('answer-box');
+  if(!ok){ box.textContent='Please fill in all values.'; box.classList.add('show'); return; }
+  box.textContent='= '+f.fn(vals);
+  box.classList.add('show');
+}
+
+function buildConvTabs(){
+  document.getElementById('ctabs').innerHTML=Object.keys(UNITS).map(k=>`<button class="ctab${k===currentConvType?' active':''}" onclick="setConvType('${k}')">${k}</button>`).join('');
+}
+
+function setConvType(t){ currentConvType=t; buildConvTabs(); buildConvSelects(); doConvert(); }
+
+function buildConvSelects(){
+  const u=UNITS[currentConvType].units;
+  const opts=u.map(x=>`<option>${x}</option>`).join('');
+  document.getElementById('conv-from').innerHTML=opts;
+  document.getElementById('conv-to').innerHTML=opts;
+  if(u.length>1) document.getElementById('conv-to').selectedIndex=1;
+}
+
+function doConvert(){
+  const val=parseFloat(document.getElementById('conv-val').value);
+  const from=document.getElementById('conv-from').value;
+  const to=document.getElementById('conv-to').value;
+  const res=document.getElementById('conv-result');
+  if(isNaN(val)){res.textContent='—';return;}
+  const U=UNITS[currentConvType];
+  let converted;
+  if(U.special){
+    if(from==='°C'&&to==='°F') converted=val*9/5+32;
+    else if(from==='°F'&&to==='°C') converted=(val-32)*5/9;
+    else if(from==='°C'&&to==='K') converted=val+273.15;
+    else if(from==='K'&&to==='°C') converted=val-273.15;
+    else if(from==='°F'&&to==='K') converted=(val-32)*5/9+273.15;
+    else if(from==='K'&&to==='°F') converted=(val-273.15)*9/5+32;
+    else converted=val;
+  } else {
+    converted=(val*U.toBase[from])/U.toBase[to];
+  }
+  const display=Math.abs(converted)<0.0001||Math.abs(converted)>1e8?converted.toExponential(4):parseFloat(converted.toFixed(6)).toString();
+  res.textContent=display+' '+to;
+}
+
+buildFormulaGrid();
+buildConvTabs();
+buildConvSelects();
+doConvert();
+updateDisplay();
+</script>
+</body>
+</html>
